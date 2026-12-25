@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Claude 리모컨</title>
+<meta name="claude:search" content="버튼을 눌러 Claude에게 일을 시키는 리모컨 모양의 웹. 번역, 요약, 맞춤법, 아이디어, 쉬운 설명을 고르거나 직접 명령을 입력한다.">
+<style>
+:root{--bg:#dfe6ea;--body:#f9fbfc;--ink:#17242d;--key:#e6edf1;--on:#0d6e6e;--ontext:#fff;color-scheme:light;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0f171d;--body:#1a262e;--ink:#e8f0f4;--key:#263740;--on:#5cd0c4;--ontext:#082322;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#0f171d;--body:#1a262e;--ink:#e8f0f4;--key:#263740;--on:#5cd0c4;--ontext:#082322;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,sans-serif}
+main{max-width:420px;margin:16px auto;padding:20px;background:var(--body);border-radius:36px}
+h1{font-size:20px;margin:0 0 12px}
+#out{min-height:170px;max-height:45vh;overflow:auto;background:var(--key);border-radius:14px;padding:12px;white-space:pre-wrap;overflow-wrap:anywhere}
+.keys{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
+button{font:inherit;border:0;border-radius:999px;padding:12px 4px;background:var(--key);color:var(--ink);cursor:pointer}
+button[aria-pressed=true],#go{background:var(--on);color:var(--ontext)}
+button:focus-visible,textarea:focus-visible{outline:3px solid var(--on)}
+button:disabled{opacity:.5}
+textarea{width:100%;height:90px;font:inherit;padding:10px;border-radius:14px;border:1px solid var(--on);background:var(--body);color:var(--ink)}
+.row{display:flex;gap:8px;margin-top:8px}.row button{flex:1}
+</style>
+</head>
+<body>
+<main>
+<h1>Claude 리모컨</h1>
+<div id="out" aria-live="polite">버튼을 고르고 내용을 쓴 뒤 ‘보내기’를 누르면 Claude가 열려.</div>
+<div class="keys" id="keys"></div>
+<textarea id="in" aria-label="내용" placeholder="여기에 내용이나 명령을 써"></textarea>
+<div class="row"><button id="go">보내기</button><button id="clr">지우기</button></div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const modes={"자유 명령":"","번역":"다음을 한국어면 영어로, 아니면 한국어로 번역해:","요약":"다음을 3줄로 요약해:","맞춤법":"다음의 맞춤법을 고치고 바뀐 점을 짧게 알려줘:","아이디어":"다음 주제로 아이디어 5개를 줘:","쉽게 설명":"다음을 초보자에게 쉽게 설명해:"};
+let mode="자유 명령";
+for(const m in modes){const b=document.createElement("button");b.textContent=m;b.setAttribute("aria-pressed",m===mode);b.onclick=()=>{mode=m;[...$("keys").children].forEach(x=>x.setAttribute("aria-pressed",x===b))};$("keys").append(b)}
+$("go").onclick=()=>{
+ const text=$("in").value.trim();
+ if(!text){$("out").textContent="먼저 내용을 써줘.";return}
+ const q=(modes[mode]+"\n"+text).trim();
+ const fallback=()=>{try{const t=document.createElement("textarea");t.value=q;t.setAttribute("readonly","");t.style.position="fixed";t.top="-1000px";t.style.opacity="0";document.body.appendChild(t);t.select();t.setSelectionRange(0,t.value.length);document.execCommand("copy");document.body.removeChild(t)}catch(e){}};
+ let copied=false;
+ try{if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(q).then(()=>{},fallback);copied=true}}catch(e){}
+ if(!copied)fallback();
+ window.open("https://claude.ai/new?q="+encodeURIComponent(q),"_blank","noopener");
+ $("out").textContent="Claude를 새 창으로 열었어. 입력칸이 비어 있으면 붙여넣기 해줘.";
+};
+$("clr").onclick=()=>{$("in").value="";$("out").textContent="지웠어."};
+</script>
+</body>
+</html>
